@@ -1,10 +1,13 @@
 # CINEMA OS Python package
 
-The initial package contains a deliberately small local media-inspection command.
+The package includes a small local media-inspection command and the experimental v0.2 cinematic vision pipeline.
 
-It can report:
-- File name, extension, resolved path, and byte size
-- An optional SHA-256 digest
-- Technical stream/container metadata through FFmpeg's `ffprobe`, when installed
+## Available now
 
-It does **not** currently perform AI-based scene understanding, shot detection, cinematography analysis, or video generation.
+- Inspect basic file metadata and optional FFmpeg `ffprobe` output.
+- Analyze video using histogram-based visual-cut heuristics.
+- Measure sparse optical flow as an apparent image-motion proxy.
+- Compute 3×3 edge-activity and luminance summaries.
+- Extract still frames at regular time intervals.
+
+The vision pipeline uses classical computer vision. It does not currently perform semantic scene understanding, identify subjects, recognize lenses, or judge artistic quality.
