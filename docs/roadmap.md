@@ -1,34 +1,38 @@
 # Roadmap
 
-This roadmap is directional and will change as experiments produce evidence.
+The roadmap is directional. A checkbox means the corresponding repository work exists; it does not imply production readiness or validated model quality.
 
 ## Phase 0 — Foundations
 
 - [x] Create public repository and project documentation.
-- [ ] Define project scope, terminology, and initial success criteria.
-- [ ] Select initial language, packaging, and test tooling.
-- [ ] Document supported development hardware and operating systems.
+- [x] Define initial project scope and terminology.
+- [x] Establish a Python package, command-line interface, and test workflow.
+- [x] Document supported development setup and dataset-rights principles.
 
-## Phase 1 — Local prototype
+## Phase 1 — Local media prototype
 
-- [ ] Establish reproducible local setup.
-- [ ] Build media ingestion and metadata extraction.
-- [ ] Extract representative frames from short clips.
-- [ ] Define a versioned schema for visual observations.
-- [ ] Add a small, rights-cleared evaluation set.
+- [x] Add local video ingestion and frame sampling.
+- [x] Add still-frame extraction.
+- [x] Add histogram-based likely shot-boundary detection.
+- [x] Add optical-flow image-motion measurements.
+- [x] Add 3×3 edge-activity and luminance diagnostics.
+- [x] Emit versioned JSON reports and add synthetic media tests.
+- [ ] Benchmark shot detection against a rights-cleared, manually annotated set.
+- [ ] Measure performance and memory use on representative 1080p/4K footage.
 
 ## Phase 2 — Cinematic understanding
 
-- [ ] Evaluate image/video understanding models for framing and composition.
-- [ ] Explore camera movement and lighting descriptions.
-- [ ] Add sequence-level context and continuity experiments.
-- [ ] Build filmmaker review and correction loops.
+- [ ] Add an evaluated subject/saliency detector with explicit confidence and failure reporting.
+- [ ] Compare motion estimates with labeled camera-movement and subject-movement examples.
+- [ ] Evaluate lighting descriptions against controlled reference footage.
+- [ ] Add sequence-level continuity experiments.
+- [ ] Publish reproducible precision/recall and error analyses.
 
 ## Phase 3 — Director workflows
 
 - [ ] Define project, scene, and shot representations.
 - [ ] Prototype brief-to-shot-plan assistance.
-- [ ] Support references, constraints, and creative approvals.
+- [ ] Support visual references, constraints, and creative approvals.
 - [ ] Measure usefulness with real filmmaking tasks.
 
 ## Phase 4 — Agent orchestration
