@@ -6,7 +6,7 @@ CINEMA OS is an early-stage research and development project exploring how AI ca
 
 The goal is not simply to generate video clips. CINEMA OS aims to model the language and workflows of cinema: visual storytelling, cinematography, camera movement, lighting, composition, continuity, editing, and creative intent.
 
-> **Project status:** Early development / experimental. The architecture and roadmap are proposals under active development. Features described here should not be interpreted as implemented unless explicitly marked otherwise.
+> **Project status:** Early development / experimental. The architecture and roadmap are proposals under active development. The first runnable utility is a local media metadata inspector; AI-based cinematic understanding is not implemented yet.
 
 ## Vision
 
@@ -17,6 +17,42 @@ Build a filmmaker-centric system that connects cinematic understanding with prac
 - **Cinematic Intelligence:** Analyze footage and references for composition, camera language, lighting, movement, continuity, and visual storytelling.
 - **Multimodal Workflows:** Reason across scripts, text briefs, images, video, and production metadata.
 - **Local-first Development:** Prioritize workflows that can run on filmmaker-owned hardware where feasible, with optional integrations to external models and services.
+
+## Quick start
+
+Python 3.10 or newer is required.
+
+```bash
+# Clone the repository
+git clone https://github.com/Nipun2226/cinema-os.git
+cd cinema-os
+
+# Create and activate a virtual environment
+python -m venv .venv
+
+# macOS / Linux
+source .venv/bin/activate
+
+# Windows PowerShell
+# .venv\Scripts\Activate.ps1
+
+# Install the package and development dependencies
+python -m pip install -e ".[dev]"
+
+# Run the test suite
+python -m pytest
+
+# Inspect a local media file
+cinema-os inspect "/path/to/your/clip.mp4"
+```
+
+The CLI reports basic file metadata. Install FFmpeg (which provides `ffprobe`) to include container and stream details. Add `--hash` to calculate a SHA-256 digest; this reads the entire file.
+
+Example:
+
+```bash
+cinema-os inspect ./sample.mp4 --hash
+```
 
 ## What gap are we exploring?
 
@@ -61,36 +97,35 @@ Dataset documentation should record provenance, rights, consent where applicable
 
 ```text
 cinema-os/
-├── README.md
-├── LICENSE
-├── CONTRIBUTING.md
-├── CODE_OF_CONDUCT.md
-├── SECURITY.md
-├── .gitignore
+├── .github/workflows/tests.yml
 ├── docs/
 │   ├── vision.md
 │   ├── architecture.md
 │   └── roadmap.md
-├── cinema/
-│   ├── director/
-│   ├── intelligence/
-│   ├── vision/
-│   └── agents/
 ├── datasets/
 │   └── README.md
 ├── models/
 │   └── README.md
 ├── scripts/
 │   └── README.md
-└── tests/
-    └── README.md
+├── src/cinema_os/
+│   ├── __init__.py
+│   ├── cli.py
+│   └── inspect.py
+├── tests/
+│   └── test_inspect.py
+├── .gitignore
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── pyproject.toml
+├── README.md
+└── SECURITY.md
 ```
-
-The directories are initial organization points. Implementation will be added incrementally.
 
 ## Current status
 
-At this stage, CINEMA OS is in the foundation and architecture phase. The immediate work is to define interfaces, choose an initial vertical slice, establish reproducible local development, and build measurable evaluation examples.
+The project is in its foundation phase. A small command-line media inspector provides the first runnable vertical slice. The next milestones are a structured media representation, frame extraction, a rights-cleared evaluation set, and measured experiments in cinematic understanding.
 
 See:
 - [Project vision](docs/vision.md)
