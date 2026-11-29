@@ -2,145 +2,83 @@
 
 **An AI-native filmmaking operating system.**
 
-CINEMA OS is an early-stage research and development project exploring how AI can understand, assist with, and eventually orchestrate the filmmaking process.
+CINEMA OS is an early-stage research and development project exploring how AI can understand, assist with, and eventually orchestrate the filmmaking process. The aim is to move beyond isolated video generation toward connected cinematic workflows: visual analysis, shot planning, continuity, lighting, editing, and creative intent.
 
-The goal is not simply to generate video clips. CINEMA OS aims to model the language and workflows of cinema: visual storytelling, cinematography, camera movement, lighting, composition, continuity, editing, and creative intent.
+> **Status: v0.2 experimental prototype.** The current local vision engine uses classical computer-vision measurements. It is not a trained cinematic AI model and does not yet understand story, identify subjects, or make reliable creative judgments.
 
-> **Project status:** Early development / experimental. The architecture and roadmap are proposals under active development. The first runnable utility is a local media metadata inspector; AI-based cinematic understanding is not implemented yet.
+## v0.2 capabilities
 
-## Vision
+- Local video ingestion and configurable frame sampling.
+- Likely shot-boundary detection using HSV histogram distance.
+- Sparse optical-flow measurements as an apparent image-motion proxy.
+- A 3×3 edge-activity grid as a basic composition diagnostic.
+- Grayscale luminance and approximate highlight/shadow clipping statistics.
+- Frame extraction to an output directory.
+- Machine-readable JSON analysis reports and automated tests.
 
-Build a filmmaker-centric system that connects cinematic understanding with practical creative workflows. The long-term product direction includes:
+Read [the vision-engine technical notes](docs/vision-engine.md) for methods, limitations, and evaluation priorities.
 
-- **Director Mode:** Human-directed workflows with AI assistance while the filmmaker retains creative authority.
-- **Autonomous Filmmaking Mode:** An experimental goal in which coordinated agents can plan and execute defined filmmaking tasks under human oversight.
-- **Cinematic Intelligence:** Analyze footage and references for composition, camera language, lighting, movement, continuity, and visual storytelling.
-- **Multimodal Workflows:** Reason across scripts, text briefs, images, video, and production metadata.
-- **Local-first Development:** Prioritize workflows that can run on filmmaker-owned hardware where feasible, with optional integrations to external models and services.
+## Quick start — Windows 11
 
-## Quick start
+Python 3.10 or newer is required. From PowerShell:
 
-Python 3.10 or newer is required.
-
-```bash
-# Clone the repository
+```powershell
 git clone https://github.com/Nipun2226/cinema-os.git
 cd cinema-os
-
-# Create and activate a virtual environment
-python -m venv .venv
-
-# macOS / Linux
-source .venv/bin/activate
-
-# Windows PowerShell
-# .venv\Scripts\Activate.ps1
-
-# Install the package and development dependencies
-python -m pip install -e ".[dev]"
-
-# Run the test suite
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[vision,dev]"
 python -m pytest
-
-# Inspect a local media file
-cinema-os inspect "/path/to/your/clip.mp4"
 ```
 
-The CLI reports basic file metadata. Install FFmpeg (which provides `ffprobe`) to include container and stream details. Add `--hash` to calculate a SHA-256 digest; this reads the entire file.
+If PowerShell blocks virtual-environment activation, use `\.venv\Scripts\python.exe -m pip install -e ".[vision,dev]"` and `\.venv\Scripts\python.exe -m cinema_os.cli --help` instead.
 
-Example:
+## Analyze a video
 
-```bash
-cinema-os inspect ./sample.mp4 --hash
+```powershell
+cinema-os analyze "D:\Footage\scene.mp4" --output "reports\scene-analysis.json"
 ```
 
-## What gap are we exploring?
+Useful options:
 
-Many generative video tools focus on producing individual outputs. Filmmaking, however, is a connected decision-making process. A useful filmmaking system needs to reason about why a shot exists, how it relates to neighboring shots, what visual language it uses, and whether it serves the director's intent.
-
-CINEMA OS explores the gap between isolated media generation and a coherent, filmmaker-oriented workflow.
-
-## Proposed system areas
-
-These are design areas, not claims of completed functionality:
-
-| Area | Intended responsibility |
-| --- | --- |
-| Director interface | Capture briefs, scripts, references, constraints, and approvals |
-| Cinematic intelligence | Extract and reason about visual and cinematographic characteristics |
-| Vision pipeline | Process images and video into structured observations |
-| Agent orchestration | Coordinate specialized, reviewable task agents |
-| Dataset tooling | Organize, annotate, and evaluate cinematic reference material |
-| Workflow engine | Connect planning, analysis, generation, review, and export |
-| Local runtime | Manage models, hardware constraints, and local services |
-
-## Data approach
-
-The research direction includes two complementary sources:
-
-1. **Existing cinematic material** — appropriately licensed, public-domain, or otherwise authorized reference material.
-2. **Original footage** — footage captured or contributed by filmmakers with the necessary rights and permissions.
-
-Dataset documentation should record provenance, rights, consent where applicable, annotation conventions, and intended use. Do not commit copyrighted films, client footage, personal data, credentials, or large media assets to this repository without explicit permission.
-
-## Development principles
-
-- **Filmmaker in control:** AI recommendations should be inspectable and overridable.
-- **Transparency:** Distinguish observed facts, model inferences, and creative suggestions.
-- **Continuity matters:** Evaluate sequences and relationships between shots, not only isolated frames.
-- **Modularity:** Keep model providers and pipelines replaceable.
-- **Local-first where practical:** Respect hardware, privacy, and cost constraints.
-- **Evaluation before claims:** Measure quality and reliability before describing a capability as production-ready.
-- **Rights-aware data:** Track source, license, consent, and usage restrictions.
-
-## Repository layout
-
-```text
-cinema-os/
-├── .github/workflows/tests.yml
-├── docs/
-│   ├── vision.md
-│   ├── architecture.md
-│   └── roadmap.md
-├── datasets/
-│   └── README.md
-├── models/
-│   └── README.md
-├── scripts/
-│   └── README.md
-├── src/cinema_os/
-│   ├── __init__.py
-│   ├── cli.py
-│   └── inspect.py
-├── tests/
-│   └── test_inspect.py
-├── .gitignore
-├── CODE_OF_CONDUCT.md
-├── CONTRIBUTING.md
-├── LICENSE
-├── pyproject.toml
-├── README.md
-└── SECURITY.md
+```powershell
+cinema-os analyze "scene.mp4" --sample-rate 2 --scene-threshold 0.55 --min-shot-seconds 1
+cinema-os extract-frames "scene.mp4" --interval 2 --output-dir "frames"
+cinema-os inspect "scene.mp4" --hash
 ```
 
-## Current status
+The `analyze` command reports:
 
-The project is in its foundation phase. A small command-line media inspector provides the first runnable vertical slice. The next milestones are a structured media representation, frame extraction, a rights-cleared evaluation set, and measured experiments in cinematic understanding.
+| Report section | Current method | Important limitation |
+| --- | --- | --- |
+| Shot detection | HSV histogram distance | Detects likely visual cuts, not semantic scenes |
+| Motion | Sparse Lucas–Kanade optical flow | Cannot separate camera from subject motion reliably |
+| Composition | Canny edge density across a 3×3 grid | Does not detect subjects or score artistic composition |
+| Lighting | Grayscale luminance statistics | Does not infer color temperature, sensor exposure, or lighting direction |
 
-See:
+## Project direction
+
+The long-term product direction has two complementary modes:
+
+- **Director Mode:** Human-led creative workflows with inspectable AI assistance and approval checkpoints.
+- **Autonomous Filmmaking Mode:** A research goal for bounded, reviewable agent workflows under human oversight.
+
+The roadmap is to establish reliable media understanding first, then build sequence-aware cinematic reasoning, director workflows, and carefully evaluated agent orchestration.
+
+## Data and rights
+
+Research data may include appropriately licensed existing footage and original footage captured or contributed with the necessary rights. Do not commit copyrighted films, client footage, private media, personal data, credentials, or large media assets without explicit authorization. Record provenance, license, consent status, and intended use for all datasets.
+
+## Documentation
+
 - [Project vision](docs/vision.md)
-- [Architecture proposal](docs/architecture.md)
+- [Proposed architecture](docs/architecture.md)
+- [Cinematic Vision Engine v0.2](docs/vision-engine.md)
 - [Roadmap](docs/roadmap.md)
-- [Dataset policy and organization](datasets/README.md)
-
-## Contributing
-
-Early feedback, technical discussion, and carefully scoped contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+- [Dataset policy](datasets/README.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## License
 
-This project is released under the MIT License. See [LICENSE](LICENSE).
-
----
-
-**CINEMA OS — empowering filmmakers with cinematic intelligence.**
+MIT. See [LICENSE](LICENSE).
