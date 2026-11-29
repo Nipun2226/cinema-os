@@ -1,6 +1,6 @@
 # Architecture Proposal
 
-This document describes a proposed architecture. It is not a description of fully implemented modules.
+This document describes the intended architecture and distinguishes the v0.2 prototype from capabilities still under research.
 
 ## High-level flow
 
@@ -30,10 +30,24 @@ Creative brief / script / references
       Workflow adapters / exports
 ```
 
-## Proposed boundaries
+## Implemented v0.2 vision slice
+
+The current Python package implements a local video-analysis utility:
+
+1. Open a video using OpenCV and sample frames at a configurable rate.
+2. Detect likely visual cuts using HSV histogram distance.
+3. Estimate apparent inter-frame motion using sparse Lucas–Kanade optical flow.
+4. Summarize edge density over a 3×3 grid.
+5. Calculate grayscale luminance and clipping statistics.
+6. Export a versioned JSON report and optionally extract still frames.
+
+These are classical-computer-vision heuristics. They are not trained semantic models and do not reliably separate camera movement from subject movement.
+
+## Planned component boundaries
 
 - **Director:** project input, creative constraints, approvals, and review.
-- **Vision:** media ingestion and structured visual observations.
+- **Media:** ingestion, technical metadata, sampling, and frame extraction.
+- **Vision:** image-level visual measurements and evaluated model adapters.
 - **Intelligence:** reasoning over shot and sequence context.
 - **Agents:** narrow task-specific workers with explicit inputs and outputs.
 - **Workflow:** orchestration, provenance, state, and tool adapters.
@@ -47,15 +61,6 @@ Creative brief / script / references
 4. Make autonomous actions permissioned and auditable.
 5. Keep GPU-intensive processing out of latency-sensitive UI paths.
 6. Define interfaces and tests before implementing complex agents.
+7. Preserve measurement limitations and uncertainty in machine-readable reports.
 
-## Initial vertical slice
-
-A sensible first prototype is a local media-inspection workflow:
-
-1. Accept a user-selected image or short video.
-2. Extract basic media metadata and representative frames.
-3. Produce structured observations (not authoritative creative judgments).
-4. Present observations with uncertainty and source timestamps.
-5. Allow a filmmaker to correct or annotate the results.
-
-This creates a measurable foundation before attempting end-to-end autonomous filmmaking.
+The next research step is to evaluate this baseline against manually annotated, rights-cleared footage before adding more ambitious semantic models.
