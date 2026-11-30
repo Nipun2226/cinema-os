@@ -24,6 +24,9 @@ Creative brief / script / references
         Structured analysis report
                   |
                   v
+       Sequence intelligence (v0.5)
+                  |
+                  v
        Cinematic reasoning (planned)
                   |
                   v
@@ -65,6 +68,10 @@ The camera labels are inferred from global image motion. They are not physical c
 Detections of the same class are linked across adjacent sampled frames using greedy IoU and normalized center-distance matching. Tracks contain temporary IDs and box trajectories. This is not an appearance-embedding system or identity recognition; IDs may fragment or switch.
 
 Person-box height is reported as a relative size-in-frame hint. It is not a standardized cinematic shot-size classification.
+
+### v0.5 sequence intelligence
+
+The sequence layer consumes the base shot intervals and optionally attaches camera-motion measurements and object-detection observations whose timestamps fall inside each shot. Camera frame pairs that cross a detected cut are excluded from per-shot estimates. Adjacent-shot cues compare detected class sets and camera-movement candidates; shared temporary track IDs across a cut are surfaced only as a tracker diagnostic. This is descriptive report fusion, not semantic scene understanding, actor continuity, or an editorial recommendation.
 
 ## Planned component boundaries
 
