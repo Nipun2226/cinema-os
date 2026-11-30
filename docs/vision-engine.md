@@ -1,26 +1,26 @@
-# Cinematic Vision Engine v0.2
+# Cinematic Vision Engine
 
 ## Scope
 
-The v0.2 vision engine is a local, classical-computer-vision prototype. It does not use a trained vision-language model and does not claim to understand narrative intent, identify a subject, recognize a lens, or judge artistic quality.
+The base video-analysis pipeline is a local, classical-computer-vision prototype. It does not use a trained vision-language model and does not claim to understand narrative intent, recognize lenses, or judge artistic quality. Optional object detection is documented separately in [object-detection.md](object-detection.md).
 
 ## Capabilities
 
 ### Video ingestion and frame sampling
 
-OpenCV reads supported local video files. The analysis loop keeps only the current and previous resized sample frame in memory. The requested sample rate is converted to a frame stride using the video's reported FPS. This is a practical sampling rate, not a guarantee of an exact timestamp schedule for variable-frame-rate media.
+OpenCV reads supported local video files. The base analysis loop keeps the current and previous resized sample frames in memory. The requested sample rate is converted to a frame stride using the video's reported FPS. This is a practical sampling rate, not an exact timestamp schedule for variable-frame-rate media.
 
 ### Shot-boundary heuristic
 
-Each sampled frame is converted to HSV and represented by a normalized 2D hue/saturation histogram. The Bhattacharyya distance between consecutive sample histograms is compared with a configurable threshold. Large distances are recorded as likely visual transitions, subject to a minimum time between boundaries.
+Each sampled frame is converted to HSV and represented by a normalized hue/saturation histogram. The Bhattacharyya distance between consecutive sample histograms is compared with a configurable threshold. Large distances are recorded as likely visual transitions, subject to a minimum time between boundaries.
 
-This can miss short shots between samples. Flashes, abrupt lighting changes, fast motion, fades, and similar-looking adjacent shots can produce false positives or negatives. The output calls these detected transitions, not verified edits or semantic scene changes.
+This can miss short shots between samples. Flashes, abrupt lighting changes, fast motion, fades, and similar-looking adjacent shots can produce false positives or negatives. These are likely visual transitions, not verified edits or semantic scene changes.
 
 ### Apparent image-motion proxy
 
 Sparse Lucas–Kanade optical flow tracks image features between sampled frames. Median point displacement is reported in pixels and normalized by image diagonal and elapsed time.
 
-The measurement is apparent image motion. It cannot reliably separate camera movement from subject motion, parallax, stabilization, zoom, or rolling shutter. Direction labels describe image flow, not a definitive pan/tilt instruction.
+This measures apparent image motion. It cannot reliably separate camera movement from subject motion, parallax, stabilization, zoom, or rolling shutter. Direction labels describe image flow, not a definitive pan/tilt instruction.
 
 ### Composition activity map
 
@@ -32,55 +32,36 @@ The engine reports grayscale luminance mean, median, standard deviation, percent
 
 ## Installation
 
-Install the optional vision dependencies from the repository root:
-
 ```bash
 python -m pip install -e ".[vision]"
 ```
 
-For tests as well:
+For tests:
 
 ```bash
 python -m pip install -e ".[vision,dev]"
 python -m pytest
 ```
 
-FFmpeg is optional for this engine because OpenCV decodes supported files directly. Installing FFmpeg is useful for broader codec support and separate technical inspection with `ffprobe`.
+FFmpeg is optional because OpenCV decodes supported files directly. Installing FFmpeg is useful for broader codec support and separate technical inspection with `ffprobe`.
 
 ## Commands
 
-Analyze a video and print a JSON report:
-
 ```bash
 cinema-os analyze "input.mp4"
-```
-
-Write the report to disk:
-
-```bash
 cinema-os analyze "input.mp4" --output "reports/input-analysis.json"
-```
-
-Tune sampling and cut sensitivity:
-
-```bash
 cinema-os analyze "input.mp4" --sample-rate 2 --scene-threshold 0.55 --min-shot-seconds 1.0
-```
-
-Extract still frames every two seconds:
-
-```bash
 cinema-os extract-frames "input.mp4" --interval 2 --output-dir "frames"
 ```
 
 ## Output contract
 
-Reports use schema identifier `cinema-os.analysis.v0.2`. The output contains input metadata, sampling settings, likely shot boundaries, per-pair image-motion measurements, a 3×3 edge-activity grid, luminance measurements, and limitations. Consumers should check `analysis_method` and the limitation text before treating any field as a creative fact.
+Base reports use schema identifier `cinema-os.analysis.v0.2`. The object-detection subreport uses `status: experimental` and is attached under `object_detection` when `--detect-objects` is supplied. See [object-detection.md](object-detection.md).
 
-## Next research work
+## Evaluation priorities
 
-1. Build a small, rights-cleared annotated test set with known edit points.
+1. Build a rights-cleared annotated test set with known edit points.
 2. Measure cut detection precision/recall at multiple sampling rates and thresholds.
-3. Compare the image-motion proxy against labeled tripod, pan, tilt, dolly, handheld, and subject-motion examples.
-4. Add a separately evaluated subject/saliency model before making subject-position claims.
-5. Validate lighting metrics against chart-based and exposure-controlled footage.
+3. Compare motion estimates against labeled camera and subject movement.
+4. Validate lighting metrics against chart-based and exposure-controlled footage.
+5. Evaluate object detection separately for relevant classes, camera conditions, and shot types.
