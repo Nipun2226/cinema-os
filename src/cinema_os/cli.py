@@ -31,10 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    inspect_parser = commands.add_parser(
-        "inspect",
-        help="Report basic metadata for one local file.",
-    )
+    inspect_parser = commands.add_parser("inspect", help="Report basic metadata for one local file.")
     inspect_parser.add_argument("path", help="Path to a local media file.")
     inspect_parser.add_argument("--hash", action="store_true", help="Calculate a SHA-256 digest.")
     inspect_parser.add_argument("--indent", type=int, default=2)
@@ -54,7 +51,14 @@ def build_parser() -> argparse.ArgumentParser:
                                 help="Analysis frame width cap (default: 640).")
     analyze_parser.add_argument("--output", help="Write JSON report to this path instead of stdout.")
     analyze_parser.add_argument("--indent", type=int, default=2)
-
+    analyze_parser.add_argument(
+        "--camera-intelligence", action="store_true",
+        help="Estimate global camera-movement candidates using affine image motion.",
+    )
+    analyze_parser.add_argument(
+        "--camera-sample-rate", type=float, default=2.0,
+        help="Frames per second for camera-movement estimates (default: 2).",
+    )
     analyze_parser.add_argument(
         "--detect-objects", action="store_true",
         help="Run optional local DETR object detection in a second video pass.",
@@ -124,9 +128,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                     min_shot_seconds=args.min_shot_seconds,
                     max_analysis_width=args.max_width,
                 )
+                if args.camera_intelligence:
+                    from cinema_os.camera import analyze_camera_movement
+                    result["camera_intelligence"] = analyze_camera_movement(
+                        args.path,
+                        sample_rate=args.camera_sample_rate,
+                        max_analysis_width=args.max_width,
+                    )
                 if args.detect_objects:
                     from cinema_os.detection import analyze_video_objects
-
                     result["object_detection"] = analyze_video_objects(
                         args.path,
                         model_id=args.detection_model,
@@ -149,7 +159,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         except ImportError:
             print(
-                'cinema-os: vision dependencies are missing. Run: '
+                'cinema-os: required dependencies are missing. Install the appropriate extras: '
                 'python -m pip install -e ".[vision]"',
                 file=sys.stderr,
             )
