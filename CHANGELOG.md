@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — Sequence intelligence prototype
+
+- Add shot-wise fusion of existing base, camera-motion, and object-detection measurements.
+- Exclude camera frame pairs that span detected shot boundaries from per-shot camera summaries.
+- Add adjacent-shot detected-class overlap and camera-candidate comparison cues.
+- Surface cross-cut temporary track-ID overlap as a tracker diagnostic, not actor identity evidence.
+- Add the `--sequence-intelligence` CLI option and synthetic report tests.
+- Document limitations around heuristic shot boundaries, detector outputs, and continuity cues.
+
 ## 0.4.0 — Camera and shot intelligence prototype
 
 - Add global affine image-motion estimation using sparse Lucas–Kanade flow and RANSAC.
