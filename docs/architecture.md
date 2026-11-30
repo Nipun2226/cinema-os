@@ -14,14 +14,14 @@ Creative brief / script / references
        Project representation
                 |
        +--------+-----------+
-       |                    |
-       v                    v
- Base CV pipeline     Optional detector
-       |                    |
+       |          |         |
+       v          v         v
+    Base CV   Camera CV  Optional detector
+       |          |         |
        +----------+---------+
                   |
                   v
-        Structured shot report
+        Structured analysis report
                   |
                   v
        Cinematic reasoning (planned)
@@ -35,7 +35,7 @@ Creative brief / script / references
 
 ## Implemented components
 
-### Base v0.2 computer vision
+### Base computer vision
 
 1. Sample local video frames using OpenCV.
 2. Detect likely visual cuts using HSV histogram distance.
@@ -44,14 +44,27 @@ Creative brief / script / references
 5. Calculate grayscale luminance and clipping statistics.
 6. Export a versioned JSON report and optionally extract still frames.
 
-### Optional v0.3 object detection
+### Optional object detection
 
 1. Load a pretrained DETR object-detection model through Transformers.
 2. Run detection at a configurable frame sample rate in a second video pass.
 3. Return class labels, confidence values, pixel and normalized bounding boxes, centers, and coarse frame regions.
 4. Summarize detection observations within base-pipeline shot intervals.
 
-The default checkpoint is trained on COCO object categories. A detected person is not necessarily the narrative subject. The system does not yet perform identity tracking, subject re-identification, or director-intent inference.
+### v0.4 camera intelligence
+
+1. Track sparse visual features between sample frames.
+2. Estimate a partial affine transform using RANSAC.
+3. Report translation, approximate scale change, rotation, and inlier ratio.
+4. Emit pan/tilt/zoom/roll/locked-off candidates with explicit limitations.
+
+The camera labels are inferred from global image motion. They are not physical camera telemetry and can be invalidated by foreground motion, parallax, rolling shutter, stabilization, or cuts.
+
+### v0.4 temporal object association
+
+Detections of the same class are linked across adjacent sampled frames using greedy IoU and normalized center-distance matching. Tracks contain temporary IDs and box trajectories. This is not an appearance-embedding system or identity recognition; IDs may fragment or switch.
+
+Person-box height is reported as a relative size-in-frame hint. It is not a standardized cinematic shot-size classification.
 
 ## Planned component boundaries
 
