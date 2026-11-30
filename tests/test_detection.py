@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from cinema_os.detection import analyze_video_objects, serialize_detections
+from cinema_os.detection import analyze_video_objects, serialize_detections, track_detections
 
 
 def test_serialize_detections_normalizes_boxes_and_regions():
@@ -72,3 +72,33 @@ def test_analyze_video_objects_uses_injected_detector_and_shot_summaries(tmp_pat
     assert result["summary"]["frames_with_person_candidate"] == 2
     assert result["frames"][0]["largest_person_box_candidate"]["class_name"] == "person"
     assert result["shot_summaries"][0]["person_detected_in_samples"] is True
+    assert result["summary"]["track_count"] == 1
+    assert len(result["tracks"]) == 1
+
+
+
+def test_track_detections_associates_boxes_and_adds_person_scale_hint():
+    def det(box):
+        x1, y1, x2, y2 = box
+        return {
+            "class_name": "person",
+            "class_id": 1,
+            "person_candidate": True,
+            "confidence": 0.9,
+            "box_xyxy_normalized": box,
+            "center_normalized": [(x1 + x2) / 2, (y1 + y2) / 2],
+            "area_fraction": (x2 - x1) * (y2 - y1),
+        }
+
+    frames = [
+        {"timestamp_seconds": 0.0, "detections": [det([0.2, 0.1, 0.5, 0.9])]},
+        {"timestamp_seconds": 1.0, "detections": [det([0.22, 0.1, 0.52, 0.9])]},
+        {"timestamp_seconds": 2.0, "detections": [det([0.24, 0.1, 0.54, 0.9])]},
+    ]
+    tracked_frames, tracks = track_detections(frames)
+    ids = [frame["detections"][0]["track_id"] for frame in tracked_frames]
+    assert ids == [ids[0], ids[0], ids[0]]
+    assert len(tracks) == 1
+    assert tracks[0]["observation_count"] == 3
+    assert tracks[0]["duration_seconds"] == 2.0
+    assert tracked_frames[0]["detections"][0]["person_size_in_frame_hint"] == "person_fills_or_is_cropped_by_frame"
