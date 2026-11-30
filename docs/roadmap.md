@@ -24,8 +24,13 @@ The roadmap is directional. A checked item means repository work exists; it does
 
 - [x] Add optional pretrained object detection with confidence and bounding boxes.
 - [x] Add frame-region and per-shot detection summaries.
+- [x] Add baseline temporal detection association with explicit tracking caveats.
+- [x] Add global affine camera-movement candidates with synthetic pan tests.
+- [x] Add person-box relative size-in-frame hints.
 - [ ] Add a rights-cleared evaluation set and measure class-specific precision/recall.
-- [ ] Add temporal tracking and evaluate identity consistency across frames.
+- [ ] Evaluate track fragmentation and identity switches on labeled footage.
+- [ ] Measure camera-movement candidate accuracy across controlled camera moves.
+- [ ] Add pose/face/visible-body-part analysis before claiming cinematic shot-size classification.
 - [ ] Compare motion estimates with labeled camera-movement and subject-movement examples.
 - [ ] Evaluate lighting descriptions against controlled reference footage.
 - [ ] Add sequence-level continuity experiments.
