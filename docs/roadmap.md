@@ -33,12 +33,14 @@ The roadmap is directional. A checked item means repository work exists; it does
 - [ ] Add pose/face/visible-body-part analysis before claiming cinematic shot-size classification.
 - [ ] Compare motion estimates with labeled camera-movement and subject-movement examples.
 - [ ] Evaluate lighting descriptions against controlled reference footage.
-- [ ] Add sequence-level continuity experiments.
+- [x] Add an initial shot-wise sequence report and adjacent-shot continuity cues (v0.5 prototype).
+- [ ] Validate sequence cues against manually annotated, rights-cleared footage.
 - [ ] Publish reproducible error analyses.
 
 ## Phase 3 — Director workflows
 
-- [ ] Define project, scene, and shot representations.
+- [x] Define an initial machine-readable shot representation for analysis reports.
+- [ ] Define persistent project and scene representations across multiple source clips.
 - [ ] Prototype brief-to-shot-plan assistance.
 - [ ] Support references, constraints, and creative approvals.
 - [ ] Measure usefulness with real filmmaking tasks.
