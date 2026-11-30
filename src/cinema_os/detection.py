@@ -106,7 +106,7 @@ class DetrObjectDetector:
             from PIL import Image  # noqa: F401 - confirm optional image backend is available
         except ImportError as exc:
             raise DetectionDependencyError(
-                'Object detection requires optional packages. Install with: '
+                'Object detection requires PyTorch, Transformers, and Pillow. First install a PyTorch build for your platform from https://pytorch.org/get-started/locally/; then run: '
                 'python -m pip install -e ".[detection]"'
             ) from exc
 
