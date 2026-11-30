@@ -316,3 +316,154 @@ def analyze_video_objects(
 
 
 from cinema_os.vision import VideoAnalysisError  # noqa: E402
+
+
+
+def _box_iou(box_a: Sequence[float], box_b: Sequence[float]) -> float:
+    ax1, ay1, ax2, ay2 = (float(value) for value in box_a)
+    bx1, by1, bx2, by2 = (float(value) for value in box_b)
+    x1, y1 = max(ax1, bx1), max(ay1, by1)
+    x2, y2 = min(ax2, bx2), min(ay2, by2)
+    intersection = max(0.0, x2 - x1) * max(0.0, y2 - y1)
+    area_a = max(0.0, ax2 - ax1) * max(0.0, ay2 - ay1)
+    area_b = max(0.0, bx2 - bx1) * max(0.0, by2 - by1)
+    union = area_a + area_b - intersection
+    return intersection / union if union > 0 else 0.0
+
+
+def _person_size_hint(detection: Mapping[str, Any]) -> str | None:
+    """Describe relative person-box scale; this is not a film shot-size label."""
+    if not detection.get("person_candidate"):
+        return None
+    box = detection.get("box_xyxy_normalized", [])
+    if len(box) != 4:
+        return None
+    relative_height = max(0.0, float(box[3]) - float(box[1]))
+    if relative_height < 0.20:
+        return "small_person_in_frame"
+    if relative_height < 0.45:
+        return "medium_person_in_frame"
+    if relative_height < 0.75:
+        return "large_person_in_frame"
+    return "person_fills_or_is_cropped_by_frame"
+
+
+def track_detections(
+    frames: list[dict[str, Any]],
+    *,
+    minimum_iou: float = 0.05,
+    maximum_center_distance: float = 0.18,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Greedily associate same-class boxes across adjacent sampled frames.
+
+    This lightweight IoU/center-distance association is not a re-identification
+    model. Tracks may fragment or switch identities when people cross, occlude,
+    leave frame, or move substantially between low-rate samples.
+    """
+    if not math.isfinite(minimum_iou) or not 0 <= minimum_iou <= 1:
+        raise ValueError("minimum_iou must be between 0 and 1")
+    if not math.isfinite(maximum_center_distance) or maximum_center_distance <= 0:
+        raise ValueError("maximum_center_distance must be finite and greater than zero")
+
+    tracks: dict[int, dict[str, Any]] = {}
+    active: list[int] = []
+    next_track_id = 1
+
+    for frame_number, frame in enumerate(frames):
+        timestamp = float(frame.get("timestamp_seconds", frame_number))
+        detections = [dict(item) for item in frame.get("detections", [])]
+        active = [
+            track_id for track_id in active
+            if frame_number - int(tracks[track_id]["last_frame_number"]) <= 1
+        ]
+        candidates = []
+        for detection_index, detection in enumerate(detections):
+            box = detection.get("box_xyxy_normalized", [])
+            center = detection.get("center_normalized", [])
+            if len(box) != 4 or len(center) != 2:
+                continue
+            for track_id in active:
+                track = tracks[track_id]
+                if track["class_name"] != detection.get("class_name"):
+                    continue
+                previous = track["last_detection"]
+                iou = _box_iou(box, previous["box_xyxy_normalized"])
+                prev_center = previous["center_normalized"]
+                distance = math.hypot(
+                    float(center[0]) - float(prev_center[0]),
+                    float(center[1]) - float(prev_center[1]),
+                )
+                if iou >= minimum_iou or distance <= maximum_center_distance:
+                    proximity = max(0.0, 1.0 - distance / maximum_center_distance)
+                    score = iou + 0.20 * proximity
+                    candidates.append((score, track_id, detection_index))
+        candidates.sort(reverse=True)
+
+        assigned_tracks: set[int] = set()
+        assigned_detections: set[int] = set()
+        matches: dict[int, int] = {}
+        for _, track_id, detection_index in candidates:
+            if track_id in assigned_tracks or detection_index in assigned_detections:
+                continue
+            assigned_tracks.add(track_id)
+            assigned_detections.add(detection_index)
+            matches[detection_index] = track_id
+
+        for detection_index, detection in enumerate(detections):
+            track_id = matches.get(detection_index)
+            if track_id is None:
+                track_id = next_track_id
+                next_track_id += 1
+                tracks[track_id] = {
+                    "track_id": track_id,
+                    "class_name": str(detection.get("class_name", "unknown")),
+                    "first_timestamp_seconds": timestamp,
+                    "last_timestamp_seconds": timestamp,
+                    "first_frame_number": frame_number,
+                    "last_frame_number": frame_number,
+                    "observation_count": 0,
+                    "confidence_values": [],
+                    "trajectory": [],
+                    "boxes": [],
+                    "last_detection": detection,
+                }
+                active.append(track_id)
+
+            detection["track_id"] = track_id
+            detection["person_size_in_frame_hint"] = _person_size_hint(detection)
+            track = tracks[track_id]
+            track["last_timestamp_seconds"] = timestamp
+            track["last_frame_number"] = frame_number
+            track["observation_count"] += 1
+            track["confidence_values"].append(float(detection.get("confidence", 0.0)))
+            track["trajectory"].append({
+                "timestamp_seconds": round(timestamp, 4),
+                "center_normalized": detection["center_normalized"],
+            })
+            track["boxes"].append(detection["box_xyxy_normalized"])
+            track["last_detection"] = detection
+
+        frame["detections"] = detections
+        frame["track_ids"] = sorted({item["track_id"] for item in detections})
+
+    summaries = []
+    for track_id in sorted(tracks):
+        track = tracks[track_id]
+        confidence_values = track.pop("confidence_values")
+        boxes = track.pop("boxes")
+        track.pop("last_detection", None)
+        duration = max(0.0, float(track["last_timestamp_seconds"]) - float(track["first_timestamp_seconds"]))
+        track["duration_seconds"] = round(duration, 4)
+        track["mean_confidence"] = round(
+            sum(confidence_values) / len(confidence_values), 5
+        ) if confidence_values else 0.0
+        track["mean_box_area_fraction"] = round(
+            sum(
+                max(0.0, box[2] - box[0]) * max(0.0, box[3] - box[1])
+                for box in boxes
+            ) / len(boxes), 6
+        ) if boxes else 0.0
+        track["tracking_method"] = "greedy_same_class_iou_and_center_distance"
+        summaries.append(track)
+
+    return frames, summaries
