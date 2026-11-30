@@ -1,4 +1,4 @@
-""""Optional local object detection for CINEMA OS.
+"""Optional local object detection for CINEMA OS.
 
 The default adapter uses a Hugging Face DETR checkpoint. Predictions are
 reported as model detections and geometric candidates, not verified subjects.
@@ -120,7 +120,7 @@ class DetrObjectDetector:
         self._torch = torch
         try:
             self.processor = AutoImageProcessor.from_pretrained(model_id, local_files_only=local_files_only)
-            self.model = AutoModelForObjectDetection.from_pretrained(model_id, local_files_only=local_files_only)
+            self.model = AutoModelForObjectDetection.from_pretrained(model_id, local_files_only=local_files_only, use_safetensors=True)
             self.model.to(self.device)
             self.model.eval()
         except Exception as exc:
