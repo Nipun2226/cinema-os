@@ -4,9 +4,9 @@
 
 CINEMA OS is an early-stage research and development project exploring how AI can understand, assist with, and eventually orchestrate the filmmaking process. The aim is to move beyond isolated video generation toward connected cinematic workflows: visual analysis, shot planning, continuity, lighting, editing, and creative intent.
 
-> **Status: v0.4 experimental prototype.** The project combines classical computer-vision measurements, optional pretrained object detection, and global image-motion estimation. These components do not yet understand narrative intent or prove physical camera moves.
+> **Status: v0.5 experimental prototype.** The project combines classical computer-vision measurements, optional pretrained object detection, and global image-motion estimation. These components do not yet understand narrative intent or prove physical camera moves.
 
-## v0.4 capabilities
+## v0.5 capabilities
 
 - Local video ingestion and configurable frame sampling.
 - Likely shot-boundary detection using HSV histogram distance.
@@ -16,6 +16,8 @@ CINEMA OS is an early-stage research and development project exploring how AI ca
 - Optional local DETR object detection with labels, confidence values, normalized boxes, and frame-region summaries.
 - Lightweight same-class temporal box association with temporary track IDs.
 - Person-size-in-frame hints based on relative bounding-box height.
+- Per-shot fusion of shot intervals, within-shot camera-motion candidates, and object observations.
+- Adjacent-shot comparison cues for detected-class overlap and camera-candidate changes.
 - Still-frame extraction and machine-readable JSON reports.
 
 Camera labels are candidates inferred from image motion, not physical camera telemetry. Temporary object tracks are not identity recognition. Person-size hints are not standardized cinematic shot-size labels.
@@ -64,10 +66,16 @@ Add object detection and temporal box tracks:
 cinema-os analyze "D:\Footage\scene.mp4" --detect-objects --detection-device cuda --detection-sample-rate 0.5 --output "reports\scene-analysis.json"
 ```
 
-Run all available layers:
+Run all available layers, including the v0.5 sequence report:
 
 ```powershell
-cinema-os analyze "D:\Footage\scene.mp4" --camera-intelligence --detect-objects --detection-device cuda --output "reports\full-analysis.json"
+cinema-os analyze "D:\Footage\scene.mp4" --camera-intelligence --detect-objects --sequence-intelligence --detection-device cuda --output "reports\full-analysis.json"
+```
+
+The sequence report is also available without optional models:
+
+```powershell
+cinema-os analyze "D:\Footage\scene.mp4" --sequence-intelligence --output "reports\sequence.json"
 ```
 
 Useful options:
@@ -97,6 +105,7 @@ cinema-os extract-frames "scene.mp4" --interval 2 --output-dir "frames"
 | Lighting | Grayscale luminance statistics | Does not infer color temperature or lighting direction |
 | Object detection | DETR trained on COCO | Detects supported classes, not story roles |
 | Temporal tracks | Greedy IoU/center association | Temporary IDs can fragment or switch |
+| Sequence intelligence | Shot-wise fusion and adjacent-shot cues | Class overlap is not semantic continuity; camera cues remain heuristic |
 
 ## Project direction
 
@@ -118,6 +127,7 @@ Do not commit copyrighted films, client footage, private media, personal data, c
 - [Cinematic Vision Engine](docs/vision-engine.md)
 - [Object detection setup and limitations](docs/object-detection.md)
 - [Camera intelligence and temporal tracks](docs/camera-intelligence.md)
+- [Sequence intelligence](docs/sequence-intelligence.md)
 - [Roadmap](docs/roadmap.md)
 - [Dataset policy](datasets/README.md)
 - [Contributing](CONTRIBUTING.md)
