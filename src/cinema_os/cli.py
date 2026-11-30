@@ -33,7 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     inspect_parser = commands.add_parser(
         "inspect",
-        help="Report basic metadata for one local image or video file.",
+        help="Report basic metadata for one local file.",
     )
     inspect_parser.add_argument("path", help="Path to a local media file.")
     inspect_parser.add_argument("--hash", action="store_true", help="Calculate a SHA-256 digest.")
@@ -41,19 +41,44 @@ def build_parser() -> argparse.ArgumentParser:
 
     analyze_parser = commands.add_parser(
         "analyze",
-        help="Run v0.2 shot, image-motion, composition, and lighting heuristics on a video.",
+        help="Run cinematic visual analysis on a local video.",
     )
     analyze_parser.add_argument("path", help="Path to a local video file.")
     analyze_parser.add_argument("--sample-rate", type=float, default=2.0,
-                                help="Approximate analyzed frames per second (default: 2).")
+                                help="Base vision samples per second (default: 2).")
     analyze_parser.add_argument("--scene-threshold", type=float, default=0.55,
-                                help="Histogram distance cut threshold from 0 to 1 (default: 0.55).")
+                                help="Histogram cut threshold from 0 to 1 (default: 0.55).")
     analyze_parser.add_argument("--min-shot-seconds", type=float, default=1.0,
-                                help="Minimum spacing between detected boundaries.")
+                                help="Minimum time between likely cut boundaries.")
     analyze_parser.add_argument("--max-width", type=int, default=640,
                                 help="Analysis frame width cap (default: 640).")
     analyze_parser.add_argument("--output", help="Write JSON report to this path instead of stdout.")
     analyze_parser.add_argument("--indent", type=int, default=2)
+
+    analyze_parser.add_argument(
+        "--detect-objects", action="store_true",
+        help="Run optional local DETR object detection in a second video pass.",
+    )
+    analyze_parser.add_argument(
+        "--detection-model", default="facebook/detr-resnet-50",
+        help="Hugging Face object-detection model ID.",
+    )
+    analyze_parser.add_argument(
+        "--detection-device", choices=("auto", "cpu", "cuda"), default="auto",
+        help="Object-detection device (default: auto).",
+    )
+    analyze_parser.add_argument(
+        "--detection-threshold", type=float, default=0.5,
+        help="Minimum object-detection confidence (default: 0.5).",
+    )
+    analyze_parser.add_argument(
+        "--detection-sample-rate", type=float, default=0.5,
+        help="Object-detection frames per second (default: 0.5, one frame every 2 seconds).",
+    )
+    analyze_parser.add_argument(
+        "--local-model-only", action="store_true",
+        help="Do not download model files; use only the local Hugging Face cache.",
+    )
 
     extract_parser = commands.add_parser(
         "extract-frames",
@@ -88,6 +113,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command in {"analyze", "extract-frames"}:
         try:
             from cinema_os.vision import analyze_video, extract_frames
+
             if args.command == "analyze":
                 if args.output and Path(args.output).expanduser().resolve() == Path(args.path).expanduser().resolve():
                     raise ValueError("The JSON report path must not overwrite the input video.")
@@ -98,6 +124,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                     min_shot_seconds=args.min_shot_seconds,
                     max_analysis_width=args.max_width,
                 )
+                if args.detect_objects:
+                    from cinema_os.detection import analyze_video_objects
+
+                    result["object_detection"] = analyze_video_objects(
+                        args.path,
+                        model_id=args.detection_model,
+                        device=args.detection_device,
+                        confidence_threshold=args.detection_threshold,
+                        sample_rate=args.detection_sample_rate,
+                        max_analysis_width=args.max_width,
+                        local_files_only=args.local_model_only,
+                        shots=result.get("shot_detection", {}).get("shots", []),
+                    )
                 _write_json(result, args.output, args.indent)
             else:
                 result = extract_frames(
