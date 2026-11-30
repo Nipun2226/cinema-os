@@ -271,11 +271,19 @@ def analyze_video_objects(
     if not frames:
         raise VideoAnalysisError("No decodable video frames were found for object detection.")
 
+    frames, tracks = track_detections(frames)
     class_counts: Counter[str] = Counter()
     person_frames = 0
     total_detections = 0
     for sample in frames:
         total_detections += sample["detection_count"]
+        people = [item for item in sample["detections"] if item["person_candidate"]]
+        sample["largest_person_box_candidate"] = max(
+            people, key=lambda item: item["area_fraction"], default=None
+        )
+        sample["largest_object_box_candidate"] = max(
+            sample["detections"], key=lambda item: item["area_fraction"], default=None
+        )
         if sample["largest_person_box_candidate"] is not None:
             person_frames += 1
         class_counts.update(detection["class_name"] for detection in sample["detections"])
@@ -301,12 +309,16 @@ def analyze_video_objects(
             "total_detection_observations": total_detections,
             "frames_with_person_candidate": person_frames,
             "class_detection_observations": dict(class_counts),
+            "track_count": len(tracks),
         },
         "frames": frames,
+        "tracks": tracks,
         "limitations": [
             "The default DETR checkpoint is trained for COCO object categories, not film-specific subject roles.",
             "A detected person is not necessarily the narrative subject or intended point of attention.",
-            "The largest bounding box is a geometric candidate, not identity tracking or subject ranking.",
+            "The largest bounding box is a geometric candidate, not semantic subject ranking.",
+            "Temporal tracks use simple IoU and center-distance association, not appearance embeddings or identity recognition.",
+            "Person size-in-frame hints are based on bounding-box height and are not cinematic shot-size labels.",
             "Detections can fail under occlusion, unusual framing, motion blur, low light, or out-of-domain imagery.",
         ],
     }
