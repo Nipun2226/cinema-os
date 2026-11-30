@@ -4,18 +4,21 @@
 
 CINEMA OS is an early-stage research and development project exploring how AI can understand, assist with, and eventually orchestrate the filmmaking process. The aim is to move beyond isolated video generation toward connected cinematic workflows: visual analysis, shot planning, continuity, lighting, editing, and creative intent.
 
-> **Status: v0.3 experimental prototype.** The base vision engine uses classical computer-vision measurements. Optional object detection adds pretrained COCO object labels and bounding boxes. Neither layer understands narrative intent or reliably identifies the primary subject of a film.
+> **Status: v0.4 experimental prototype.** The project combines classical computer-vision measurements, optional pretrained object detection, and global image-motion estimation. These components do not yet understand narrative intent or prove physical camera moves.
 
-## v0.3 capabilities
+## v0.4 capabilities
 
 - Local video ingestion and configurable frame sampling.
 - Likely shot-boundary detection using HSV histogram distance.
 - Sparse optical-flow measurements as an apparent image-motion proxy.
+- Global affine/RANSAC image-motion analysis with pan/tilt/zoom/roll candidates.
 - A 3×3 edge-activity grid and grayscale luminance diagnostics.
-- Optional local DETR object detection with class labels, confidence values, normalized bounding boxes, frame regions, and shot-level summaries.
+- Optional local DETR object detection with labels, confidence values, normalized boxes, and frame-region summaries.
+- Lightweight same-class temporal box association with temporary track IDs.
+- Person-size-in-frame hints based on relative bounding-box height.
 - Still-frame extraction and machine-readable JSON reports.
 
-Read [the vision-engine notes](docs/vision-engine.md) and [object-detection guide](docs/object-detection.md) for methods and limitations.
+Camera labels are candidates inferred from image motion, not physical camera telemetry. Temporary object tracks are not identity recognition. Person-size hints are not standardized cinematic shot-size labels.
 
 ## Quick start — Windows 11
 
@@ -31,18 +34,15 @@ python -m pip install -e ".[vision,dev]"
 python -m pytest
 ```
 
-This installs the classical-computer-vision pipeline. Object detection is optional and requires PyTorch plus the detection extra.
+### Optional object detection
 
-### Enable local object detection
-
-1. Install a PyTorch build compatible with your Windows/Python/CUDA setup using the official [PyTorch install selector](https://pytorch.org/get-started/locally/). Do not blindly install a CPU-only wheel if you intend to use your NVIDIA GPU.
-2. Install the optional detector dependencies:
+Install a PyTorch build compatible with your Python/CUDA setup using the official [PyTorch install selector](https://pytorch.org/get-started/locally/). Then:
 
 ```powershell
 python -m pip install -e ".[vision,detection,dev]"
 ```
 
-The default checkpoint is [facebook/detr-resnet-50](https://huggingface.co/facebook/detr-resnet-50), an Apache-2.0 model trained for COCO object detection. Its weights are downloaded from Hugging Face on first use and cached locally. The detector code requests safetensors weights.
+The default model is [facebook/detr-resnet-50](https://huggingface.co/facebook/detr-resnet-50), pretrained for COCO object detection. Model weights download on first use and are cached locally.
 
 ## Analyze a video
 
@@ -52,29 +52,39 @@ Base analysis:
 cinema-os analyze "D:\Footage\scene.mp4" --output "reports\scene-analysis.json"
 ```
 
-Add object detection on a second pass:
+Add camera-movement candidates:
+
+```powershell
+cinema-os analyze "D:\Footage\scene.mp4" --camera-intelligence --camera-sample-rate 2 --output "reports\camera-analysis.json"
+```
+
+Add object detection and temporal box tracks:
 
 ```powershell
 cinema-os analyze "D:\Footage\scene.mp4" --detect-objects --detection-device cuda --detection-sample-rate 0.5 --output "reports\scene-analysis.json"
 ```
 
+Run all available layers:
+
+```powershell
+cinema-os analyze "D:\Footage\scene.mp4" --camera-intelligence --detect-objects --detection-device cuda --output "reports\full-analysis.json"
+```
+
 Useful options:
 
 ```powershell
-# Use CPU instead of CUDA
+# Tune shot-boundary detection
+cinema-os analyze "scene.mp4" --sample-rate 2 --scene-threshold 0.55 --min-shot-seconds 1
+
+# Use CPU for object detection
 cinema-os analyze "scene.mp4" --detect-objects --detection-device cpu
 
-# Change the minimum detection confidence
-cinema-os analyze "scene.mp4" --detect-objects --detection-threshold 0.65
+# Change detection confidence and sampling
+cinema-os analyze "scene.mp4" --detect-objects --detection-threshold 0.65 --detection-sample-rate 1
 
-# Use only a model that is already present in the Hugging Face cache
-cinema-os analyze "scene.mp4" --detect-objects --local-model-only
-
-# Extract still frames every two seconds
+# Extract still frames
 cinema-os extract-frames "scene.mp4" --interval 2 --output-dir "frames"
 ```
-
-Object detection is sampled at 0.5 FPS by default (approximately one frame every two seconds) because DETR is substantially heavier than the base heuristics. Increase this only after measuring speed and memory use on your hardware.
 
 ## What the report means
 
@@ -82,11 +92,11 @@ Object detection is sampled at 0.5 FPS by default (approximately one frame every
 | --- | --- | --- |
 | Shot detection | HSV histogram distance | Likely visual cuts, not semantic scenes |
 | Motion | Sparse Lucas–Kanade optical flow | Cannot reliably separate camera and subject motion |
-| Composition | Canny edge density in a 3×3 grid | Does not locate the subject or score artistic quality |
-| Lighting | Grayscale luminance statistics | Does not infer color temperature, sensor exposure, or lighting direction |
-| Object detection | DETR trained on COCO | Detects supported object categories, not story roles or narrative subject identity |
-
-The largest detected person/object box is reported only as a geometric candidate. There is no identity tracking or guarantee that it is the director's intended subject.
+| Camera intelligence | Global affine fit with RANSAC | Candidate only; parallax and moving subjects can mislead |
+| Composition | Canny edge density in a 3×3 grid | Does not locate a subject or score artistic quality |
+| Lighting | Grayscale luminance statistics | Does not infer color temperature or lighting direction |
+| Object detection | DETR trained on COCO | Detects supported classes, not story roles |
+| Temporal tracks | Greedy IoU/center association | Temporary IDs can fragment or switch |
 
 ## Project direction
 
@@ -107,6 +117,7 @@ Do not commit copyrighted films, client footage, private media, personal data, c
 - [Proposed architecture](docs/architecture.md)
 - [Cinematic Vision Engine](docs/vision-engine.md)
 - [Object detection setup and limitations](docs/object-detection.md)
+- [Camera intelligence and temporal tracks](docs/camera-intelligence.md)
 - [Roadmap](docs/roadmap.md)
 - [Dataset policy](datasets/README.md)
 - [Contributing](CONTRIBUTING.md)
