@@ -1,4 +1,4 @@
-# Optional Object Detection (v0.3)
+# Optional Object Detection (v0.3+)
 
 ## What it does
 
@@ -13,6 +13,8 @@ The adapter reports:
 - Bounding-box area fraction.
 - Largest person/object box candidates.
 - Class observation counts per sampled frame and optional shot interval.
+- In v0.4, temporary tracks linked across adjacent sampled frames using same-class IoU and center-distance association.
+- Relative person-size-in-frame hints based on person-box height.
 
 The phrase *person candidate* means only that the model emitted the COCO `person` label. It does not identify a real person.
 
@@ -37,30 +39,19 @@ cinema-os analyze "D:\Footage\scene.mp4" --detect-objects --detection-device cud
 
 On first use, Transformers downloads the model configuration, processor, and safetensors weights from Hugging Face and caches them. The repository does not store model weights.
 
-Use CPU mode when needed:
+## Temporal association
 
-```powershell
-cinema-os analyze "scene.mp4" --detect-objects --detection-device cpu
-```
+v0.4 associates same-class boxes between adjacent sampled frames using a greedy score based on IoU and normalized center distance. It adds temporary `track_id` values, timestamped center trajectories, mean confidence, mean box area, and approximate duration.
 
-Use only previously cached model files:
+This is not person re-identification or an appearance-embedding tracker. IDs can fragment or switch when people cross, occlude, leave frame, or move significantly between samples. A 0.5 FPS detector sampling rate is sparse for tracking; raise it only after measuring throughput and quality on your machine.
 
-```powershell
-cinema-os analyze "scene.mp4" --detect-objects --local-model-only
-```
-
-Available flags:
-- `--detection-model`: model identifier (default `facebook/detr-resnet-50`).
-- `--detection-device`: `auto`, `cpu`, or `cuda`.
-- `--detection-threshold`: minimum confidence from 0 to 1 (default 0.5).
-- `--detection-sample-rate`: detector frames per second (default 0.5).
-- `--local-model-only`: prohibit downloading missing files.
+`person_size_in_frame_hint` describes the relative height of the detected person box. It is not a standardized cinematic shot-size label such as wide, medium, or close-up.
 
 ## Performance notes
 
-Object detection runs in a separate pass after the base analysis so that the existing classical-CV workflow remains independent and can provide shot intervals for summaries. A 0.5 FPS default is intentionally conservative. Model inference speed depends on the model, image size, selected device, CUDA/PyTorch build, and source video.
+Object detection runs in a separate pass after the base analysis so that the classical-CV workflow remains independent. A 0.5 FPS default is intentionally conservative. Model inference speed depends on model, image size, device, CUDA/PyTorch build, and source video.
 
-The analysis frame is downscaled to the base `--max-width` setting (default 640) before detection. This may reduce small-object recall. Raising the width and sample rate increases processing time and GPU/CPU memory usage.
+The analysis frame is downscaled to the base `--max-width` setting (default 640) before detection. This may reduce small-object recall. Raising width and sample rate increases processing time and GPU/CPU memory use.
 
 ## Limitations and responsible use
 
@@ -70,5 +61,3 @@ The analysis frame is downscaled to the base `--max-width` setting (default 640)
 - Occlusion, motion blur, low light, unusual costumes, distant subjects, animation, VFX, and out-of-domain scenes can reduce detection quality.
 - Confidence values are model scores, not calibrated probabilities that the detection is correct.
 - Evaluate with a labeled dataset representative of the actual cinematography use case before relying on outputs.
-
-The object-detection subreport is versioned through the parent `cinema-os.analysis.v0.2` report and marked `status: experimental`. A future release may define a dedicated top-level schema once the report contract stabilizes.
