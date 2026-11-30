@@ -229,6 +229,8 @@ def analyze_video_objects(
         raise FileNotFoundError(f"Video file does not exist: {path}")
     if not math.isfinite(sample_rate) or sample_rate <= 0:
         raise ValueError("sample_rate must be finite and greater than zero")
+    if not math.isfinite(confidence_threshold) or not 0 <= confidence_threshold <= 1:
+        raise ValueError("confidence_threshold must be between 0 and 1")
     if max_analysis_width < 96:
         raise ValueError("max_analysis_width must be at least 96 pixels")
     if detector is None:
