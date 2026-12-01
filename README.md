@@ -4,9 +4,9 @@
 
 CINEMA OS is an early-stage research and development project exploring how AI can understand, assist with, and eventually orchestrate the filmmaking process. The aim is to move beyond isolated video generation toward connected cinematic workflows: visual analysis, shot planning, continuity, lighting, editing, and creative intent.
 
-> **Status: v0.6 experimental prototype.** The project combines classical computer-vision measurements, optional pretrained object detection, and global image-motion estimation. These components do not yet understand narrative intent or prove physical camera moves.
+> **Status: v0.7 experimental prototype with a local Studio dashboard.** The project combines classical computer-vision measurements, optional pretrained object detection, and global image-motion estimation. These components do not yet understand narrative intent or prove physical camera moves.
 
-## v0.6 capabilities
+## v0.7 capabilities
 
 - Local video ingestion and configurable frame sampling.
 - Likely shot-boundary detection using HSV histogram distance.
@@ -20,10 +20,24 @@ CINEMA OS is an early-stage research and development project exploring how AI ca
 - Adjacent-shot comparison cues for detected-class overlap and camera-candidate changes.
 - Opt-in per-shot luminance, RGB-channel, saturation, and colorfulness profiles with adjacent-shot image-statistic deltas.
 - Still-frame extraction and machine-readable JSON reports.
+- Local CINEMA OS Studio dashboard with video preview, Quick scan, Director review, and Full AI presets.
+- Shot tables, lighting/color charts, camera and detector summaries, and JSON report export.
+- One-click Windows launcher with an isolated Python environment.
 
 Camera labels are candidates inferred from image motion, not physical camera telemetry. Temporary object tracks are not identity recognition. Person-size hints are not standardized cinematic shot-size labels.
 
-## Quick start — Windows 11
+## Easiest way to run — Windows 11
+
+1. Download or clone this repository.
+2. Open the folder in File Explorer.
+3. Double-click `run_cinema_os.bat`.
+4. The launcher installs the local Studio dashboard and opens it in your browser at `http://127.0.0.1:8501`.
+
+The Studio dashboard requires Python 3.11 or 3.12. It binds to localhost, processes footage locally, and can save reports in the `reports/` folder. Keep the launcher window open while using the app. Full AI analysis additionally requires a compatible PyTorch build and the optional detection dependencies.
+
+See [CINEMA OS Studio setup](docs/studio-quickstart.md) for installation and troubleshooting.
+
+## Developer quick start — Windows 11
 
 Python 3.10 or newer is required. From PowerShell:
 
@@ -67,7 +81,7 @@ Add object detection and temporal box tracks:
 cinema-os analyze "D:\Footage\scene.mp4" --detect-objects --detection-device cuda --detection-sample-rate 0.5 --output "reports\scene-analysis.json"
 ```
 
-Run all available layers, including the v0.6 sequence report:
+Run all available CLI layers, including sequence analysis:
 
 ```powershell
 cinema-os analyze "D:\Footage\scene.mp4" --camera-intelligence --detect-objects --sequence-intelligence --detection-device cuda --output "reports\full-analysis.json"
@@ -138,6 +152,7 @@ Do not commit copyrighted films, client footage, private media, personal data, c
 - [Camera intelligence and temporal tracks](docs/camera-intelligence.md)
 - [Sequence intelligence](docs/sequence-intelligence.md)
 - [Lighting and color analysis](docs/lighting-color.md)
+- [CINEMA OS Studio setup](docs/studio-quickstart.md)
 - [Roadmap](docs/roadmap.md)
 - [Dataset policy](datasets/README.md)
 - [Contributing](CONTRIBUTING.md)
