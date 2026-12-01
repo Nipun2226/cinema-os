@@ -67,7 +67,7 @@ Add object detection and temporal box tracks:
 cinema-os analyze "D:\Footage\scene.mp4" --detect-objects --detection-device cuda --detection-sample-rate 0.5 --output "reports\scene-analysis.json"
 ```
 
-Run all available layers, including the v0.5 sequence report:
+Run all available layers, including the v0.6 sequence report:
 
 ```powershell
 cinema-os analyze "D:\Footage\scene.mp4" --camera-intelligence --detect-objects --sequence-intelligence --detection-device cuda --output "reports\full-analysis.json"
