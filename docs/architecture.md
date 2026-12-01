@@ -8,6 +8,9 @@ This document separates implemented prototype components from capabilities still
 Creative brief / script / references
                 |
                 v
+       CINEMA OS Studio UI
+                |
+                v
        Director interface
                 |
                 v
@@ -37,6 +40,10 @@ Creative brief / script / references
 ```
 
 ## Implemented components
+
+### Local Studio interface (v0.7)
+
+A local Streamlit dashboard provides file upload and preview, analysis presets, sampling/device controls, stage status, shot tables, lighting/color charts, technical summaries, and JSON export. A Windows batch launcher creates a dedicated virtual environment and starts the server on `127.0.0.1`. The UI is a local control surface; the underlying analyzers remain modular Python functions.
 
 ### Base computer vision
 
