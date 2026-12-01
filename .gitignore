@@ -4,6 +4,7 @@ __pycache__/
 *$py.class
 .Python
 .venv/
+.venv-studio/
 venv/
 env/
 .pytest_cache/
@@ -11,6 +12,9 @@ env/
 .ruff_cache/
 .coverage
 htmlcov/
+.streamlit/secrets.toml
+.streamlit/credentials.toml
+reports/
 
 # Environment and secrets
 .env
