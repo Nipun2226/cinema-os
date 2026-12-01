@@ -74,7 +74,7 @@ def test_sequence_report_combines_camera_and_detection_per_shot():
 
     report = build_sequence_report(_base(), camera_analysis=camera, object_detection=detections)
 
-    assert report["schema_version"] == "cinema-os.sequence-intelligence.v0.5"
+    assert report["schema_version"] == "cinema-os.sequence-intelligence.v0.6"
     assert report["summary"]["shot_count"] == 2
     assert report["summary"]["camera_frame_pairs_assigned_to_shots"] == 3
     assert report["shots"][0]["camera_motion"]["dominant_movement_candidate"] == "pan_left_candidate"
@@ -95,6 +95,7 @@ def test_sequence_report_works_without_optional_layers():
         "shot_detection": True,
         "camera_intelligence": False,
         "object_detection": False,
+        "lighting_color": False,
     }
     assert report["shots"][0]["camera_motion"] is None
     assert report["shots"][0]["detected_entities"] is None
@@ -134,3 +135,39 @@ def test_sequence_report_excludes_camera_pairs_that_cross_a_shot_boundary():
     assert report["summary"]["camera_frame_pairs_assigned_to_shots"] == 0
     assert report["shots"][0]["camera_motion"]["measured_frame_pairs"] == 0
     assert report["shots"][1]["camera_motion"]["measured_frame_pairs"] == 0
+
+
+def test_sequence_report_integrates_shot_lighting_and_adjacent_color_deltas():
+    lighting = {
+        "shot_profiles": [
+            {
+                "shot_number": 1,
+                "median_measurements": {
+                    "mean_luminance_0_255": 40.0,
+                    "mean_saturation_0_255": 12.0,
+                },
+                "median_rgb_channel_means_0_255": {
+                    "red": 40.0, "green": 40.0, "blue": 40.0,
+                },
+            },
+            {
+                "shot_number": 2,
+                "median_measurements": {
+                    "mean_luminance_0_255": 100.0,
+                    "mean_saturation_0_255": 80.0,
+                },
+                "median_rgb_channel_means_0_255": {
+                    "red": 150.0, "green": 90.0, "blue": 60.0,
+                },
+            },
+        ]
+    }
+    report = build_sequence_report(_base(), lighting_analysis=lighting)
+    assert report["availability"]["lighting_color"] is True
+    assert report["summary"]["shots_with_lighting_color_profile"] == 2
+    cue = report["adjacent_shot_cues"][0]["lighting_color_delta"]
+    assert cue["mean_luminance_delta_0_255"] == 60.0
+    assert cue["mean_saturation_delta_0_255"] == 68.0
+    assert cue["rgb_channel_mean_deltas_0_255"] == {
+        "red": 110.0, "green": 50.0, "blue": 20.0,
+    }
