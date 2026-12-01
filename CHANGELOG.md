@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — Lighting and color continuity prototype
+
+- Add display-referred RGB channel, HSV saturation, and colorfulness metrics.
+- Add an opt-in video pass that builds per-shot luminance and color profiles.
+- Add adjacent-shot luminance, saturation, and RGB channel deltas.
+- Integrate lighting/color profiles and continuity cues into the sequence report.
+- Add `--lighting-intelligence` and `--lighting-sample-rate` CLI options.
+- Add synthetic tests and document interpretation limits.
+
 ## 0.5.0 — Sequence intelligence prototype
 
 - Add shot-wise fusion of existing base, camera-motion, and object-detection measurements.
