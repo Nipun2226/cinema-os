@@ -168,6 +168,7 @@ def build_sequence_report(
     *,
     camera_analysis: Mapping[str, Any] | None = None,
     object_detection: Mapping[str, Any] | None = None,
+    lighting_analysis: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Combine base shot intervals with optional camera and object observations.
 
@@ -182,6 +183,15 @@ def build_sequence_report(
         raw = camera_analysis.get("pairwise_measurements", [])
         if isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
             camera_measurements = [item for item in raw if isinstance(item, Mapping)]
+
+    lighting_profiles = {}
+    if lighting_analysis is not None:
+        raw_profiles = lighting_analysis.get("shot_profiles", [])
+        if isinstance(raw_profiles, Sequence) and not isinstance(raw_profiles, (str, bytes)):
+            lighting_profiles = {
+                str(item.get("shot_number")): item
+                for item in raw_profiles if isinstance(item, Mapping)
+            }
 
     detection_frames = []
     if object_detection is not None:
@@ -211,6 +221,7 @@ def build_sequence_report(
             **shot,
             "camera_motion": camera,
             "detected_entities": detections,
+            "lighting_and_color": lighting_profiles.get(str(shot["shot_number"])),
         })
 
     transitions = []
@@ -228,6 +239,29 @@ def build_sequence_report(
         left_candidate = left_camera["dominant_movement_candidate"] if left_camera else None
         right_candidate = right_camera["dominant_movement_candidate"] if right_camera else None
         shared_track_ids = sorted(shot_track_sets[index] & shot_track_sets[index + 1])
+        left_lighting = enriched[index]["lighting_and_color"]
+        right_lighting = enriched[index + 1]["lighting_and_color"]
+        lighting_cue = None
+        if left_lighting is not None and right_lighting is not None:
+            left_metrics = left_lighting.get("median_measurements", {})
+            right_metrics = right_lighting.get("median_measurements", {})
+            left_rgb = left_lighting.get("median_rgb_channel_means_0_255", {})
+            right_rgb = right_lighting.get("median_rgb_channel_means_0_255", {})
+            luminance_left = _finite_number(left_metrics.get("mean_luminance_0_255"))
+            luminance_right = _finite_number(right_metrics.get("mean_luminance_0_255"))
+            saturation_left = _finite_number(left_metrics.get("mean_saturation_0_255"))
+            saturation_right = _finite_number(right_metrics.get("mean_saturation_0_255"))
+            rgb_delta = {}
+            for channel in ("red", "green", "blue"):
+                a = _finite_number(left_rgb.get(channel))
+                b = _finite_number(right_rgb.get(channel))
+                rgb_delta[channel] = round(b - a, 5) if a is not None and b is not None else None
+            lighting_cue = {
+                "mean_luminance_delta_0_255": round(luminance_right - luminance_left, 5) if luminance_left is not None and luminance_right is not None else None,
+                "mean_saturation_delta_0_255": round(saturation_right - saturation_left, 5) if saturation_left is not None and saturation_right is not None else None,
+                "rgb_channel_mean_deltas_0_255": rgb_delta,
+                "interpretation_limit": "These image-statistic deltas may reflect scene content, exposure, white balance, encoding, or grading; they do not isolate a lighting cause.",
+            }
         transitions.append({
             "from_shot_number": shots[index]["shot_number"],
             "to_shot_number": shots[index + 1]["shot_number"],
@@ -243,6 +277,7 @@ def build_sequence_report(
             "previous_shot_camera_candidate": left_candidate,
             "next_shot_camera_candidate": right_candidate,
             "shared_temporary_track_ids_across_cut": shared_track_ids,
+            "lighting_color_delta": lighting_cue,
             "interpretation_limit": (
                 "Class overlap is not proof of subject or narrative continuity. Shared temporary "
                 "track IDs across a cut are a tracker diagnostic, not actor identity evidence."
@@ -250,19 +285,21 @@ def build_sequence_report(
         })
 
     return {
-        "schema_version": "cinema-os.sequence-intelligence.v0.5",
+        "schema_version": "cinema-os.sequence-intelligence.v0.6",
         "analysis_method": "shot_interval_fusion_of_existing_measurements",
         "input": base_analysis.get("input", {}),
         "availability": {
             "shot_detection": True,
             "camera_intelligence": camera_analysis is not None,
             "object_detection": object_detection is not None,
+            "lighting_color": lighting_analysis is not None,
         },
         "summary": {
             "shot_count": len(enriched),
             "adjacent_transition_count": len(transitions),
             "camera_frame_pairs_assigned_to_shots": total_internal_camera_pairs,
             "object_detection_frames_assigned_to_shots": total_detection_samples,
+            "shots_with_lighting_color_profile": sum(1 for item in enriched if item["lighting_and_color"] is not None),
         },
         "shots": enriched,
         "adjacent_shot_cues": transitions,
@@ -272,6 +309,7 @@ def build_sequence_report(
             "Object classes and bounding boxes are model predictions, not verified semantic subjects.",
             "Temporary track IDs can fragment or switch and must not be treated as actor identity.",
             "Class-set overlap is a coarse visual cue, not semantic, spatial, or narrative continuity.",
-            "No lens, focal length, lighting direction, color temperature, shot-size, or creative-intent inference is made by this report.",
+            "No lens, focal length, lighting direction, color temperature, standardized shot-size, or creative-intent inference is made by this report.",
+            "Lighting/color profile values are display-referred pixel statistics and cannot isolate physical lighting from scene content, exposure, white balance, encoding, or grading.",
         ],
     }
