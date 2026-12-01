@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — CINEMA OS Studio local dashboard
+
+- Add a local browser UI with Quick scan, Director review, and Full AI analysis presets.
+- Add local video preview, run-stage status, shot tables, lighting/color charts, and JSON downloads.
+- Add a pipeline orchestration helper and tests for preset selection.
+- Add an isolated Windows one-click launcher and dark dashboard theme.
+- Add setup and troubleshooting documentation; keep optional PyTorch detection separate.
+
 ## 0.6.0 — Lighting and color continuity prototype
 
 - Add display-referred RGB channel, HSV saturation, and colorfulness metrics.
