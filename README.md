@@ -4,9 +4,9 @@
 
 CINEMA OS is an early-stage research and development project exploring how AI can understand, assist with, and eventually orchestrate the filmmaking process. The aim is to move beyond isolated video generation toward connected cinematic workflows: visual analysis, shot planning, continuity, lighting, editing, and creative intent.
 
-> **Status: v0.5 experimental prototype.** The project combines classical computer-vision measurements, optional pretrained object detection, and global image-motion estimation. These components do not yet understand narrative intent or prove physical camera moves.
+> **Status: v0.6 experimental prototype.** The project combines classical computer-vision measurements, optional pretrained object detection, and global image-motion estimation. These components do not yet understand narrative intent or prove physical camera moves.
 
-## v0.5 capabilities
+## v0.6 capabilities
 
 - Local video ingestion and configurable frame sampling.
 - Likely shot-boundary detection using HSV histogram distance.
@@ -18,6 +18,7 @@ CINEMA OS is an early-stage research and development project exploring how AI ca
 - Person-size-in-frame hints based on relative bounding-box height.
 - Per-shot fusion of shot intervals, within-shot camera-motion candidates, and object observations.
 - Adjacent-shot comparison cues for detected-class overlap and camera-candidate changes.
+- Opt-in per-shot luminance, RGB-channel, saturation, and colorfulness profiles with adjacent-shot image-statistic deltas.
 - Still-frame extraction and machine-readable JSON reports.
 
 Camera labels are candidates inferred from image motion, not physical camera telemetry. Temporary object tracks are not identity recognition. Person-size hints are not standardized cinematic shot-size labels.
@@ -72,6 +73,14 @@ Run all available layers, including the v0.5 sequence report:
 cinema-os analyze "D:\Footage\scene.mp4" --camera-intelligence --detect-objects --sequence-intelligence --detection-device cuda --output "reports\full-analysis.json"
 ```
 
+Run the lighting/color pass and include it in the sequence report:
+
+```powershell
+cinema-os analyze "D:\Footage\scene.mp4" --lighting-intelligence --sequence-intelligence --output "reports\lighting-sequence.json"
+```
+
+You can tune its sampling rate independently with `--lighting-sample-rate 1` (samples per second). It defaults to the base `--sample-rate`.
+
 The sequence report is also available without optional models:
 
 ```powershell
@@ -102,7 +111,7 @@ cinema-os extract-frames "scene.mp4" --interval 2 --output-dir "frames"
 | Motion | Sparse Lucas–Kanade optical flow | Cannot reliably separate camera and subject motion |
 | Camera intelligence | Global affine fit with RANSAC | Candidate only; parallax and moving subjects can mislead |
 | Composition | Canny edge density in a 3×3 grid | Does not locate a subject or score artistic quality |
-| Lighting | Grayscale luminance statistics | Does not infer color temperature or lighting direction |
+| Lighting and color | Luminance, RGB, and HSV pixel statistics | Does not infer color temperature, light direction, or isolate grading from scene content |
 | Object detection | DETR trained on COCO | Detects supported classes, not story roles |
 | Temporal tracks | Greedy IoU/center association | Temporary IDs can fragment or switch |
 | Sequence intelligence | Shot-wise fusion and adjacent-shot cues | Class overlap is not semantic continuity; camera cues remain heuristic |
@@ -128,6 +137,7 @@ Do not commit copyrighted films, client footage, private media, personal data, c
 - [Object detection setup and limitations](docs/object-detection.md)
 - [Camera intelligence and temporal tracks](docs/camera-intelligence.md)
 - [Sequence intelligence](docs/sequence-intelligence.md)
+- [Lighting and color analysis](docs/lighting-color.md)
 - [Roadmap](docs/roadmap.md)
 - [Dataset policy](datasets/README.md)
 - [Contributing](CONTRIBUTING.md)
