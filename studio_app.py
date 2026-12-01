@@ -70,7 +70,7 @@ def render_report(report: dict, report_name: str, saved_path: str | None) -> Non
         data=report_bytes,
         file_name=f"{safe_stem(report_name)}_cinema_os_report.json",
         mime="application/json",
-        use_container_width=True,
+        width="stretch",
         key="download_cinema_os_report",
     )
 
@@ -92,7 +92,7 @@ def render_report(report: dict, report_name: str, saved_path: str | None) -> Non
             st.subheader("Shot-to-shot cues")
             transitions = sequence.get("adjacent_shot_cues", [])
             if transitions:
-                st.dataframe(transitions, use_container_width=True, hide_index=True)
+                st.dataframe(transitions, width="stretch", hide_index=True)
             else:
                 st.info("No adjacent-shot transitions were available.")
         else:
@@ -102,7 +102,7 @@ def render_report(report: dict, report_name: str, saved_path: str | None) -> Non
         st.subheader("Shot list")
         rows = build_shot_rows(report)
         if rows:
-            st.dataframe(rows, use_container_width=True, hide_index=True)
+            st.dataframe(rows, width="stretch", hide_index=True)
         else:
             st.info("No shot intervals were returned.")
 
@@ -133,7 +133,7 @@ def render_report(report: dict, report_name: str, saved_path: str | None) -> Non
             st.line_chart(pd.DataFrame(luminance_rows).set_index("Shot"))
             st.subheader("RGB channel means")
             st.line_chart(pd.DataFrame(rgb_rows).set_index("Shot"))
-            st.dataframe(profiles, use_container_width=True, hide_index=True)
+            st.dataframe(profiles, width="stretch", hide_index=True)
         else:
             st.info("Lighting/color analysis was not enabled in this preset.")
 
@@ -141,7 +141,7 @@ def render_report(report: dict, report_name: str, saved_path: str | None) -> Non
         st.subheader("Camera movement candidates")
         if camera:
             st.write(camera.get("summary", {}))
-            st.dataframe(camera.get("pairwise_measurements", []), use_container_width=True, hide_index=True)
+            st.dataframe(camera.get("pairwise_measurements", []), width="stretch", hide_index=True)
             st.caption("These are estimates from global image motion. They are not camera metadata or proof of a physical camera move.")
         else:
             st.info("Camera analysis is included in Director review and Full AI analysis.")
@@ -153,7 +153,7 @@ def render_report(report: dict, report_name: str, saved_path: str | None) -> Non
             st.write("Detected class observations")
             st.json(objects.get("summary", {}).get("class_detection_observations", {}))
             st.write("Temporary tracks")
-            st.dataframe(objects.get("tracks", []), use_container_width=True, hide_index=True)
+            st.dataframe(objects.get("tracks", []), width="stretch", hide_index=True)
             st.caption("The detector uses supported object categories. Temporary track IDs are not actor identity.")
         else:
             st.info("AI object detection is optional. Full AI analysis requires a compatible PyTorch installation and may download model weights the first time it runs.")
@@ -218,7 +218,7 @@ if uploaded_file is not None:
 run_button = st.button(
     "Run CINEMA OS analysis",
     type="primary",
-    use_container_width=True,
+    width="stretch",
     disabled=uploaded_file is None,
 )
 
