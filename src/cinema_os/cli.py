@@ -53,7 +53,15 @@ def build_parser() -> argparse.ArgumentParser:
     analyze_parser.add_argument("--indent", type=int, default=2)
     analyze_parser.add_argument(
         "--sequence-intelligence", action="store_true",
-        help="Fuse detected shot intervals with enabled camera and object observations.",
+        help="Fuse detected shot intervals with enabled camera, object, and lighting observations.",
+    )
+    analyze_parser.add_argument(
+        "--lighting-intelligence", action="store_true",
+        help="Run a second pass for per-shot luminance and display-referred color profiles.",
+    )
+    analyze_parser.add_argument(
+        "--lighting-sample-rate", type=float, default=None,
+        help="Lighting/color samples per second (default: use --sample-rate).",
     )
     analyze_parser.add_argument(
         "--camera-intelligence", action="store_true",
@@ -151,12 +159,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                         local_files_only=args.local_model_only,
                         shots=result.get("shot_detection", {}).get("shots", []),
                     )
+                if args.lighting_intelligence:
+                    from cinema_os.lighting import analyze_lighting_color
+                    result["lighting_intelligence"] = analyze_lighting_color(
+                        args.path,
+                        result.get("shot_detection", {}).get("shots", []),
+                        sample_rate=(args.lighting_sample_rate if args.lighting_sample_rate is not None else args.sample_rate),
+                        max_analysis_width=args.max_width,
+                    )
                 if args.sequence_intelligence:
                     from cinema_os.sequence import build_sequence_report
                     result["sequence_intelligence"] = build_sequence_report(
                         result,
                         camera_analysis=result.get("camera_intelligence"),
                         object_detection=result.get("object_detection"),
+                        lighting_analysis=result.get("lighting_intelligence"),
                     )
                 _write_json(result, args.output, args.indent)
             else:
