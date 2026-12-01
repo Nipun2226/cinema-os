@@ -28,3 +28,35 @@ jobs:
           python -m pip install -e ".[vision,dev]"
       - name: Run tests
         run: python -m pytest
+
+  studio-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Studio and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[vision,studio,dev]"
+      - name: Run unit tests
+        run: python -m pytest
+      - name: Compile the dashboard
+        run: python -m compileall -q studio_app.py src/cinema_os
+      - name: Smoke-test local dashboard startup
+        run: |
+          python -m streamlit run studio_app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true --browser.gatherUsageStats false > /tmp/cinema-os-studio.log 2>&1 &
+          APP_PID=$!
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8501/_stcore/health; then
+              kill $APP_PID
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/cinema-os-studio.log
+          kill $APP_PID || true
+          exit 1
