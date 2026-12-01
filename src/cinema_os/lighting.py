@@ -148,6 +148,7 @@ def analyze_lighting_color(
     stride = max(1, int(round(fps / sample_rate)))
     actual_rate = fps / stride
     samples: list[dict[str, Any]] = []
+    analysis_shape = None
     frame_index = 0
     try:
         while True:
@@ -156,6 +157,7 @@ def analyze_lighting_color(
                 break
             if frame_index % stride == 0:
                 analyzed = _resize_for_analysis(frame, max_analysis_width)
+                analysis_shape = (int(analyzed.shape[1]), int(analyzed.shape[0]))
                 timestamp = frame_index / fps
                 samples.append({
                     "frame_index": frame_index,
@@ -171,7 +173,6 @@ def analyze_lighting_color(
         raise VideoAnalysisError("No decodable video frames were found for lighting/color analysis.")
 
     profiles = []
-    assignments = []
     for index, shot in enumerate(normalized_shots):
         start, end = shot["start_seconds"], shot["end_seconds"]
         is_last = index == len(normalized_shots) - 1
@@ -181,7 +182,6 @@ def analyze_lighting_color(
             or (is_last and sample["timestamp_seconds"] == end)
         ]
         profiles.append(_profile_shot(shot, selected))
-        assignments.append(selected)
 
     transitions = []
     for index in range(len(profiles) - 1):
@@ -233,10 +233,7 @@ def analyze_lighting_color(
             "requested_frames_per_second": sample_rate,
             "actual_frames_per_second": round(actual_rate, 4),
             "sampled_frames": len(samples),
-            "analysis_resolution": {
-                "width": int(_resize_for_analysis.__name__ == "_resize_for_analysis") and min(width, max_analysis_width),
-                "height": None,
-            },
+            "analysis_resolution": {"width": analysis_shape[0], "height": analysis_shape[1]},
         },
         "samples": samples,
         "shot_profiles": profiles,
