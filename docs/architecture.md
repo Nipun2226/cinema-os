@@ -24,7 +24,7 @@ Creative brief / script / references
         Structured analysis report
                   |
                   v
-       Sequence intelligence (v0.5)
+       Sequence intelligence (v0.6)
                   |
                   v
        Cinematic reasoning (planned)
@@ -72,6 +72,10 @@ Person-box height is reported as a relative size-in-frame hint. It is not a stan
 ### v0.5 sequence intelligence
 
 The sequence layer consumes the base shot intervals and optionally attaches camera-motion measurements and object-detection observations whose timestamps fall inside each shot. Camera frame pairs that cross a detected cut are excluded from per-shot estimates. Adjacent-shot cues compare detected class sets and camera-movement candidates; shared temporary track IDs across a cut are surfaced only as a tracker diagnostic. This is descriptive report fusion, not semantic scene understanding, actor continuity, or an editorial recommendation.
+
+### v0.6 lighting and color continuity
+
+An opt-in second pass samples grayscale luminance, clipping fractions, display-referred RGB channel means, HSV saturation, and a colorfulness heuristic. Values are aggregated by detected shot and compared across adjacent shots as signed image-statistic deltas. The measurements cannot distinguish lighting changes from scene-content changes, exposure, white balance, encoding, or grading. They do not infer physical lighting direction or color temperature.
 
 ## Planned component boundaries
 
