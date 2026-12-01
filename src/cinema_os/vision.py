@@ -71,6 +71,43 @@ def lighting_metrics(frame) -> dict[str, float | str]:
     }
 
 
+def color_metrics(frame) -> dict[str, Any]:
+    """Measure display-referred RGB channel means and HSV saturation.
+
+    These statistics describe encoded image pixels. They do not infer
+    illuminant color temperature, white balance, or grading intent.
+    """
+    cv2, np = _vision_libs()
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB).astype(np.float32)
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    saturation = hsv[:, :, 1].astype(np.float32)
+    means = np.mean(rgb, axis=(0, 1))
+    red, green, blue = (float(value) for value in means)
+    rg_difference = np.abs(rgb[:, :, 0] - rgb[:, :, 1])
+    yb_difference = np.abs(0.5 * (rgb[:, :, 0] + rgb[:, :, 1]) - rgb[:, :, 2])
+    colorfulness = (
+        math.sqrt(float(np.var(rg_difference)) + float(np.var(yb_difference)))
+        + 0.3 * math.sqrt(float(np.mean(rg_difference)) ** 2 + float(np.mean(yb_difference)) ** 2)
+    )
+    return {
+        "mean_rgb_channel_values_0_255": {
+            "red": round(red, 3),
+            "green": round(green, 3),
+            "blue": round(blue, 3),
+        },
+        "mean_saturation_0_255": round(float(np.mean(saturation)), 3),
+        "median_saturation_0_255": round(float(np.median(saturation)), 3),
+        "high_saturation_pixel_fraction": round(float(np.mean(saturation >= 200)), 5),
+        "colorfulness_heuristic": round(float(colorfulness), 3),
+        "interpretation_limit": (
+            "RGB means and saturation are display-referred image statistics. "
+            "They are influenced by scene content, exposure, white balance, "
+            "camera encoding, and grading; they do not identify the light source "
+            "or infer color temperature."
+        ),
+    }
+
+
 def composition_metrics(frame) -> dict[str, Any]:
     """Return a 3x3 edge-activity map, not a subject/saliency detector."""
     cv2, np = _vision_libs()
