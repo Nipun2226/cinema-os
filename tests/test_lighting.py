@@ -50,6 +50,7 @@ def test_lighting_color_profiles_shots_and_reports_adjacent_deltas(tmp_path):
     )
     assert report["schema_version"] == "cinema-os.lighting-color.v0.6"
     assert report["sampling"]["sampled_frames"] == 4
+    assert report["sampling"]["analysis_resolution"] == {"width": 160, "height": 96}
     assert report["shot_profiles"][0]["sampled_frames"] == 2
     assert report["shot_profiles"][1]["sampled_frames"] == 2
     cue = report["adjacent_shot_cues"][0]
