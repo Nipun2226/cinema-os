@@ -40,6 +40,9 @@ The roadmap is directional. A checked item means repository work exists; it does
 
 ## Phase 3 — Director workflows
 
+- [x] Add a local filmmaker dashboard with analysis presets and report export (v0.7).
+- [x] Add a Windows one-click environment setup and launcher.
+
 - [x] Define an initial machine-readable shot representation for analysis reports.
 - [ ] Define persistent project and scene representations across multiple source clips.
 - [ ] Prototype brief-to-shot-plan assistance.
