@@ -32,7 +32,8 @@ The roadmap is directional. A checked item means repository work exists; it does
 - [ ] Measure camera-movement candidate accuracy across controlled camera moves.
 - [ ] Add pose/face/visible-body-part analysis before claiming cinematic shot-size classification.
 - [ ] Compare motion estimates with labeled camera-movement and subject-movement examples.
-- [ ] Evaluate lighting descriptions against controlled reference footage.
+- [x] Add sampled per-shot luminance and display-referred color profiles with adjacent-shot deltas (v0.6 prototype).
+- [ ] Validate lighting/color measurements against controlled, manually annotated reference footage.
 - [x] Add an initial shot-wise sequence report and adjacent-shot continuity cues (v0.5 prototype).
 - [ ] Validate sequence cues against manually annotated, rights-cleared footage.
 - [ ] Publish reproducible error analyses.
